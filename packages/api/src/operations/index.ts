@@ -1,9 +1,13 @@
 import type { ApiClient, RegistrableOperation } from './types.js'
 import { listCompaniesOp } from './companies.js'
-import { listCustomersOp, createCustomerOp } from './customers.js'
+import { listCustomersOp, createCustomerOp, testCustomerOp } from './customers.js'
 import { listBankAccountsOp, getBankBalancesOp, getBankPostingsOp } from './bank.js'
 import { listProductsOp, listProductTypesOp, listUnitsOfMeasureOp } from './products.js'
-import { createInvoiceOp } from './invoices.js'
+import { createInvoiceOp, addFileToInvoiceOp } from './invoices.js'
+import { listFiscalYearsOp } from './fiscal-years.js'
+import { listFinanceAccountsOp } from './accounts.js'
+import { listSalesOp } from './sales.js'
+import { getAllYearRegistrationsOp } from './registrations.js'
 
 const allOps = [
   listCompaniesOp,
@@ -16,6 +20,12 @@ const allOps = [
   listProductTypesOp,
   listUnitsOfMeasureOp,
   createInvoiceOp,
+  addFileToInvoiceOp,
+  testCustomerOp,
+  listFiscalYearsOp,
+  listFinanceAccountsOp,
+  listSalesOp,
+  getAllYearRegistrationsOp,
 ]
 
 export function createOperations(client: ApiClient): RegistrableOperation[] {
@@ -29,11 +39,15 @@ export function createOperations(client: ApiClient): RegistrableOperation[] {
 }
 
 export { listCompaniesOp } from './companies.js'
-export { listCustomersOp, createCustomerOp } from './customers.js'
-export type { CreateCustomerInput } from './customers.js'
+export { listCustomersOp, createCustomerOp, testCustomerOp } from './customers.js'
+export type { CreateCustomerInput, TestCustomerInput } from './customers.js'
 export { listBankAccountsOp, getBankBalancesOp, getBankPostingsOp } from './bank.js'
 export { listProductsOp, listProductTypesOp, listUnitsOfMeasureOp } from './products.js'
-export { createInvoiceOp } from './invoices.js'
-export type { CreateInvoiceInput, InvoiceLine } from './invoices.js'
+export { createInvoiceOp, addFileToInvoiceOp } from './invoices.js'
+export type { CreateInvoiceInput, InvoiceLine, AddFileToInvoiceInput } from './invoices.js'
+export { listFiscalYearsOp } from './fiscal-years.js'
+export { listFinanceAccountsOp } from './accounts.js'
+export { listSalesOp } from './sales.js'
+export { getAllYearRegistrationsOp } from './registrations.js'
 export { ApiOperationError } from './types.js'
 export type { ApiClient, RegistrableOperation } from './types.js'

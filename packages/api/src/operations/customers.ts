@@ -156,3 +156,70 @@ Example — business customer:
     return { xid: data.xid }
   },
 }
+
+export type TestCustomerInput = {
+  companyXid: number
+  customerName: string
+  languageCode?: (typeof VALID_LANGUAGES)[number]
+  companyIdentifier?: string
+  address1?: string
+  address2?: string
+  address3?: string
+  zipCode?: string
+  city?: string
+  countryCode?: string
+  currencyCode?: string
+  electronicInvoice?: boolean
+  electronicInvoiceDestinationType?: (typeof VALID_EINVOICE_TYPES)[number]
+  electronicInvoiceAddress?: string
+}
+
+export const testCustomerOp = {
+  name: 'test_customer',
+  description: 'Get suggestions/feedback for customer data (e.g. address lookup) without creating the customer',
+  info: `Submits partial customer data and returns the server's suggestions, e.g. a looked-up
+address for a company identifier (CVR number). Nothing is created.
+
+Provide customerName plus whatever you know (e.g. companyIdentifier). Fields you leave out
+are sent empty. The response contains only the fields the server has suggestions for.`,
+  inputSchema: {
+    companyXid: z.number().describe('Company ID'),
+    customerName: z.string().describe('Customer name'),
+    languageCode: z.enum(VALID_LANGUAGES).optional().describe('Language code (DA | EN), default DA'),
+    companyIdentifier: z.string().optional().describe('Company identifier, e.g. CVR number'),
+    address1: z.string().optional().describe('Address line 1'),
+    address2: z.string().optional().describe('Address line 2'),
+    address3: z.string().optional().describe('Address line 3'),
+    zipCode: z.string().optional().describe('Zip/postal code'),
+    city: z.string().optional().describe('City'),
+    countryCode: z.string().optional().describe('Country code, e.g. DK (default DK)'),
+    currencyCode: z.string().optional().describe('Currency code, e.g. DKK (default DKK)'),
+    electronicInvoice: z.boolean().optional().describe('Enable electronic invoicing'),
+    electronicInvoiceDestinationType: z.enum(VALID_EINVOICE_TYPES).optional().describe('Electronic invoice destination type'),
+    electronicInvoiceAddress: z.string().optional().describe('Electronic invoice destination address'),
+  },
+  execute: async (input: TestCustomerInput, client: ApiClient) => {
+    const { data, error, response } = await client.POST('/customers/test', {
+      body: {
+        companyXid: input.companyXid,
+        xid: 0,
+        entityVersion: 0,
+        customerName: input.customerName,
+        currencyCode: input.currencyCode ?? 'DKK',
+        address1: input.address1 ?? '',
+        zipCode: input.zipCode ?? '',
+        city: input.city ?? '',
+        countryCode: input.countryCode ?? 'DK',
+        languageCode: input.languageCode ?? 'DA',
+        ...(input.companyIdentifier && { companyIdentifier: input.companyIdentifier }),
+        ...(input.address2 && { address2: input.address2 }),
+        ...(input.address3 && { address3: input.address3 }),
+        ...(input.electronicInvoice !== undefined && { electronicInvoice: input.electronicInvoice }),
+        ...(input.electronicInvoiceDestinationType && { electronicInvoiceDestinationType: input.electronicInvoiceDestinationType }),
+        ...(input.electronicInvoiceAddress && { electronicInvoiceAddress: input.electronicInvoiceAddress }),
+      },
+    })
+    if (error || !data) throw new ApiOperationError(JSON.stringify(error ?? 'Unknown error'), error, response)
+    return data
+  },
+}

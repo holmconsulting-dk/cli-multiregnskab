@@ -1,6 +1,7 @@
 import { createArea } from '../../lib/area.js'
 import { setup as uploadFileSetup, uploadFile } from './upload-file.js'
 import { setup as createSetup, create } from './create.js'
+import { setup as listSetup, list } from './list.js'
 
 export const registrationsArea = createArea({
   name: 'registrations',
@@ -24,6 +25,22 @@ Bank posting convenience:
   No bankPostingXid is sent to the API — the reconciliation still happens when a user accepts
   the suggested registration in Multi-Regnskab.`,
   subcommands: [
+    {
+      name: 'list',
+      description: 'List all booked registrations for a fiscal year',
+      info: `Lists all booked bookkeeping for a fiscal year (pending suggestions are NOT included).
+Each registration shows its bilagsnummer, description, attached file count, and its debit/credit lines
+(book date, account, amount, VAT code). Positive amounts are debit, negative are credit.
+
+Required:
+  --company <xid>       Company ID
+  --fiscal-year <xid>   Fiscal year ID — find it with mr fiscal-years list
+
+Optional:
+  --json                Print the raw JSON response`,
+      setup: listSetup,
+      action: list,
+    },
     {
       name: 'upload-file',
       description: 'Upload a receipt file for use in a registration',

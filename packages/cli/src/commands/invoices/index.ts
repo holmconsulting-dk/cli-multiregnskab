@@ -1,7 +1,8 @@
 import { createArea } from '../../lib/area.js'
 import { setup as createSetup, create } from './create.js'
 import { setup as unitsOfMeasureSetup, unitsOfMeasure } from './units-of-measure.js'
-import { createInvoiceOp } from '@holmconsulting-dk/multiregnskab-api'
+import { setup as attachSetup, attachFile } from './attach-file.js'
+import { createInvoiceOp, addFileToInvoiceOp } from '@holmconsulting-dk/multiregnskab-api'
 
 export const invoicesArea = createArea({
   name: 'invoices',
@@ -14,6 +15,18 @@ export const invoicesArea = createArea({
       info: createInvoiceOp.info,
       setup: createSetup,
       action: create,
+    },
+    {
+      name: 'attach-file',
+      description: 'Attach a file to a draft invoice',
+      info: `${addFileToInvoiceOp.info}
+
+CLI usage:
+  mr invoices attach-file --company <xid> --invoice <xid> --file <path>
+
+The content type is inferred from the file extension.`,
+      setup: attachSetup,
+      action: attachFile,
     },
     {
       name: 'units-of-measure',

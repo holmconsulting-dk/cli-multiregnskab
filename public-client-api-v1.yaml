@@ -18,10 +18,27 @@ info:
     in the 'Authorization' header. Also refer to description of the refreshToken endpoint.
 
     Please note, that after the initial authentication using username/password, the application does not need username/password,
-    but can continue with token and refreshToken. This is what our iOS/Android do.
+    but can continue with token and refreshToken. This is what our iOS/Android apps do.
 
-    On all requests, an optional value can be provided in a header 'X-MultiRegnskabTraceId' to facilitate tracing and troubleshooting.
-  version: "1.0.17"
+    On all requests, an optional value can be provided in a header 'Multi-Regnskab-Trace-Id' to facilitate tracing and troubleshooting.
+    
+    Recent changes...
+    
+    1.0.23 : Added list of fiscal year and first phase of "all year" (all bookkeeping in fiscal year)
+    
+    1.0.22 : Added 'discountPct' to invoice lines
+
+    1.0.21 : Support multi-factor authentication
+
+    1.0.20 : Adding endpoint to test (or help create) customers (lookup address, etc.)
+
+    1.0.19 : Added endpoint to list finance accounts
+
+    1.0.19 : Added endpoint to attach file to invoice
+
+    1.0.19 : Changed name of trace header
+
+  version: "1.0.23"
   title: Multi-Regnskab Public Client API
   contact:
     email: info@multiregnskab.dk
@@ -32,6 +49,8 @@ tags:
     description: Related to companies that the user has access to
   - name: archive
     description: Related to archive files (files in document archive)
+  - name: fiscalYears
+    description: Related to fiscal years
   - name: registrations
     description: Related to registrations (bookkeeping)
   - name: customers
@@ -40,6 +59,8 @@ tags:
     description: Related to outgoing sales invoices
   - name: bank
     description: Related to bank transactions
+  - name: accounts
+    description: Chart of accounts
   - name: products
     description: Related to product types and products for use on outgoing sales invoices
   - name: options
@@ -71,6 +92,10 @@ paths:
                 $ref: '#/components/schemas/TokenResponse'
         '401':
           description: Not authorized
+        '406':
+          description: Further login attempts currently blocked
+        '417':
+          description: Password correct, but MFA enabled and no extraAuth value provided. Locate the extraAuth value in e.g. an SMS and try again
 
   /refreshToken:
     post:
@@ -427,6 +452,69 @@ paths:
             schema:
               $ref: '#/components/schemas/FileUpload'
 
+  /fiscalYears/{companyXid}:
+    get:
+      tags:
+        - fiscalYears
+      summary: List of fiscal years
+      description: |
+        This gives you a list of all the fiscal years set up for the company. Sorted with latest fiscal year first
+      security:
+        - UserToken: []
+      operationId: fiscalYears
+      parameters:
+        - name: companyXid
+          in: path
+          required: true
+          description: Identification of company
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of fiscal years
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FiscalYears'
+        '401':
+          description: Not authorized
+
+  /registrations/allyear/{companyXid}/{fiscalYearXid}:
+    get:
+      tags:
+        - registrations
+      summary: All bookkeeping for the year
+      description: |
+        This gives you all the bookkeeping (but not pending suggestions) for the specified fiscal year.
+      security:
+        - UserToken: []
+      operationId: registrationsAllYear
+      parameters:
+        - name: companyXid
+          in: path
+          required: true
+          description: Identification of company
+          schema:
+            type: integer
+            format: int64
+        - name: fiscalYearXid
+          in: path
+          required: true
+          description: Identification of fiscalYear. Get this value from the fiscalYears endpoint
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: All year bookkeeping
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AllYear'
+        '401':
+          description: Not authorized
+
   /suggestedRegistrations:
     post:
       tags:
@@ -511,6 +599,34 @@ paths:
             schema:
               $ref: '#/components/schemas/Customer'
 
+  /customers/test:
+    post:
+      tags:
+        - customers
+      summary: |
+        Get suggestions etc for a customer
+      description: |
+        Provides suggestions/feedback for customer data.
+      operationId: testCustomer
+      security:
+        - UserToken: []
+      responses:
+        '200':
+          description: Identification of the customer created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerTest'
+        '401':
+          description: Not authorized
+      requestBody:
+        description: Customer structure. Provide value zero for xid
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Customer'
+
   /invoices:
     post:
       tags:
@@ -519,9 +635,8 @@ paths:
         Create a new offer/invoice/credit-note (draft)
       description: |
         Typically used for basic creation of an outgoing invoice, but also allows for creation of offers and 
-        credit notes. After creation, it will exist in draft mode. This is early access which does not apply
-        payment terms, etc. from customer. Also requires a product type to exist and a range of validations
-        are missing. Introduced later February 2026
+        credit notes. After creation, it will exist in draft mode. A product type is required.
+        Following this call, you can attach files to the invoice via another endpoint.
       operationId: createInvoice
       security:
         - UserToken: []
@@ -542,12 +657,76 @@ paths:
             schema:
               $ref: '#/components/schemas/Invoice'
 
+  /invoice/{companyXid}/{invoiceXid}/attached:
+    put:
+      tags:
+        - invoices
+      summary: Add attached file to invoice draft
+      description: |
+        Use this to add a file to the specified invoice (draft only of course).
+      security:
+        - UserToken: [ ]
+      operationId: addFileToInvoice
+      parameters:
+        - name: companyXid
+          in: path
+          required: true
+          description: Identification of company
+          schema:
+            type: integer
+            format: int64
+        - name: invoiceXid
+          in: path
+          required: true
+          description: Identification of the invoice
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InvoiceAttachedFile'
+      responses:
+        '200':
+          description: Completed OK
+        '401':
+          description: Not authorized
+
+  /sales/{companyXid}:
+    get:
+      tags:
+        - sales
+      summary: List of sales
+      description: |
+        BETA access. This provides a list of sales. At this point, this really means 'created MobilePay QR-codes'
+      security:
+        - UserToken: []
+      operationId: listSales
+      parameters:
+        - name: companyXid
+          in: path
+          required: true
+          description: Identification of company
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: List of sales
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalesList'
+        '401':
+          description: Not authorized
+
   /sales:
     post:
       tags:
         - sales
       summary: |
-        BETA access. Register a sales transaction (that may not be completed) and possibly generate QR code
+        BETA access. Register a sales registration (that may not be completed) and possibly generate QR code
       description: |
         This is intended for registering a sale in a point-of-sales situation. The sale may not actually be completed.
         The information can feed an invoice but is otherwise used to generate a Mobiles QR code and track the likely
@@ -752,7 +931,7 @@ paths:
           required: true
           schema:
             type: string
-          description: Language - should 'da' or 'en'
+          description: Language - should be 'da' or 'en'
       security:
         - UserToken: []
       operationId: unitsOfMeasure
@@ -763,6 +942,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UnitsOfMeasure'
+        '401':
+          description: Not authorized
+
+  /financeAccounts/{companyXid}:
+    get:
+      tags:
+        - accounts
+      summary: Chart of accounts
+      description: |
+        E.g. '1010' = 'Salg med moms'
+      parameters:
+        - name: companyXid
+          in: path
+          required: true
+          description: Identification of company
+          schema:
+            type: integer
+            format: int64
+      security:
+        - UserToken: []
+      operationId: financeAccounts
+      responses:
+        '200':
+          description: List of finance accounts
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/FinanceAccounts'
         '401':
           description: Not authorized
 
@@ -783,6 +990,8 @@ components:
           type: string
           example: info@multiregnskab.dk
         password:
+          type: string
+        extraAuth:
           type: string
     RefreshTokenRequest:
       type: object
@@ -972,6 +1181,9 @@ components:
           type: boolean
         allowDocumentsView:
           type: boolean
+        mobilePayRecipient:
+          type: string
+          example: 12345
 
     EntityIdentification:
       type: object
@@ -1394,6 +1606,120 @@ components:
           description: Recognized text
           type: string
 
+    FiscalYears:
+      type: object
+      properties:
+        fiscalYears:
+          type: array
+          xml:
+            name: fiscalYears
+            wrapped: true
+          items:
+            $ref: '#/components/schemas/FiscalYear'
+
+    FiscalYear:
+      type: object
+      required:
+        - companyXid
+        - xid
+        - startDate
+        - endDate
+        - closed
+      properties:
+        companyXid:
+          type: integer
+          format: int64
+          example: 123456789
+        xid:
+          type: integer
+          format: int64
+          example: 234567890
+        startDate:
+          description: First date of the fiscal year
+          type: string
+          maxLength: 10
+          example: 2026-07-01
+        endDate:
+          description: Last date of the fiscal year
+          type: string
+          maxLength: 10
+          example: 2027-06-30
+        closed:
+          description: true if the year is 'closed' for bookkeeping
+          type: boolean
+
+    # TODO ... finance accounts primo values, errors, customer/supplier primo balances
+    AllYear:
+      type: object
+      properties:
+        bookedRegistrations:
+          type: array
+          xml:
+            name: bookedRegistrations
+            wrapped: true
+          items:
+            $ref: '#/components/schemas/BookedRegistration'
+
+    # TODO who and when, mapped to bank transactions, type
+    BookedRegistration:
+      type: object
+      required:
+        - registrationId
+        - description
+        - debitCreditLines
+        - filesAttached
+      properties:
+        registrationId:
+          description: An ID, that in danish would be 'bilagsnummer'
+          type: string
+        description:
+          type: string
+        debitCreditLines:
+          type: array
+          description: Lines with date, finance account, vat and amount
+          items:
+            $ref: '#/components/schemas/BookedDebitCreditLine'
+        filesAttached:
+          type: array
+          description: |
+            References to archive files attached to this registration.
+            The xid can be used via the archiveFile endpoint to retrieve details
+            and contents of the file.
+          items:
+            $ref: '#/components/schemas/EntityIdentification'
+
+    # TODO Original currency, original amount and exchange rates, supplier/creditor
+    BookedDebitCreditLine:
+      type: object
+      required:
+        - bookDate
+        - accountNumber
+        - accountName
+        - amount
+      properties:
+        bookDate:
+          type: string
+          description: The date on which the amount is applied to the finance account
+          example: 2026-12-31
+        accountNumber:
+          type: string
+          example: 3020
+        accountName:
+          type: string
+          example: Husleje
+        vatCode:
+          type: string
+          description: |
+            Note that you will find the vat amount(s) in their own debet/credit line. 
+            This attribute helps you identify which other line(s) (if any) was the source of the vat amount.
+            A line entered by the user as '100 DKK with DKI25 vat', will appear in a line with 80 DKK and DKI25 vatCode,
+            while the 20 DKK will appear on a line with the 'incoming vat' finance account (and no vatCode).
+          example: DKI25
+        amount:
+          type: string
+          description: Positive is debet and negative is credit
+          example: "9.999,99"
+
     # Common in both APIs
     CustomerList:
       type: object
@@ -1406,7 +1732,6 @@ components:
           items:
             $ref: '#/components/schemas/Customer'
 
-    # Common in both APIs
     Customer:
       type: object
       required:
@@ -1503,6 +1828,45 @@ components:
           type: string
           maxLength: 15
 
+    CustomerTest:
+      type: object
+      required:
+        - languageCode
+      properties:
+        customerName:
+          type: string
+          maxLength: 150
+        companyIdentifier:
+          description: E.g. CVR number for Danish business customers
+          type: string
+          maxLength: 20
+        address1:
+          type: string
+          maxLength: 80
+        address2:
+          type: string
+          maxLength: 80
+        address3:
+          type: string
+          maxLength: 80
+        zipCode:
+          type: string
+          maxLength: 10
+        city:
+          type: string
+          maxLength: 80
+        countryCode:
+          type: string
+          maxLength: 2
+          example: DK
+        electronicInvoiceDestinationType:
+          description: Required if electronicInvoice is true
+          $ref: '#/components/schemas/ElectronicInvoiceDestinationType'
+        electronicInvoiceAddress:
+          description: Required if electronicInvoice is true
+          type: string
+          maxLength: 15
+
     # Common in both APIs
     Invoice:
       type: object
@@ -1580,7 +1944,7 @@ components:
           format: int64
           example: 123456789
         lineText:
-          description: Item text
+          description: Item text. Is required, but will be overriden by server if productXid is provided.
           type: string
           maxLength: 100
         lineNote:
@@ -1596,9 +1960,13 @@ components:
           type: string
           example: EA
         priceEach:
-          description: The price of each 'unit'. Multiply numberOfUnits with this to get line amount
+          description: The price of each 'unit'. Multiply numberOfUnits with this to get line amount (before discount)
           type: string
           example: "33,95"
+        discountPct:
+          description: An optional discount (in %) for the line. Amount will be numberOfUnits times priceEach reduced by this %
+          type: string
+          example: "3,15"
         amount:
           description: Amount for the line (before possible VAT)
           type: string
@@ -1606,10 +1974,29 @@ components:
         productTypeXid:
           description: |
             Identification of the product type for the invoice line. It is required for determining finance booking
-            and application of VAT
+            and application of VAT. Is required, but will be overridden by server if productXid is provided.
           type: integer
           format: int64
           example: 123456789
+
+    InvoiceAttachedFile:
+      type: object
+      required:
+        - fileBodyBase64
+        - contentType
+        - fileName
+      properties:
+        fileBodyBase64:
+          description: base64 encoded file contents
+          type: string
+        contentType:
+          description: E.g. 'application/pdf', 'image/png', etc.
+          type: string
+          maxLength: 150
+        fileName:
+          description: A file name - typically having a suffix such as .pdf or .png.
+          type: string
+          maxLength: 250
 
     SalesRequest:
       type: object
@@ -1900,6 +2287,47 @@ components:
           description: User provided value intended to reflect how the bank identifies the bank account
           example: 1234 0123456789
 
+    SalesList:
+      type: object
+      properties:
+        sales:
+          type: array
+          xml:
+            name: sales
+            wrapped: true
+          items:
+            $ref: '#/components/schemas/Sale'
+
+    Sale:
+      type: object
+      required:
+        - companyXid
+        - xid
+        - salesType
+        - amount
+      properties:
+        companyXid:
+          type: integer
+          format: int64
+          example: 123456789
+        xid:
+          type: integer
+          format: int64
+          example: 234567890
+        salesType:
+          description: Type of sales - QR or invoice
+          $ref: '#/components/schemas/SaleType'
+        amount:
+          type: string
+          example: "9.999,99"
+        customerXid:
+          type: integer
+          format: int64
+          example: 234567890
+        customerName:
+          type: string
+          maxLength: 150
+
     PriceAndCurrency:
       type: object
       required:
@@ -1915,6 +2343,52 @@ components:
           type: string
           maxLength: 3
           example: DKK
+
+    FinanceAccounts:
+      type: object
+      description: A list of finance accounts
+      required:
+        - financeAccountList
+      properties:
+        financeAccountList:
+          type: array
+          description: List of finance accounts
+          items:
+            $ref: '#/components/schemas/FinanceAccount'
+
+    FinanceAccount:
+      type: object
+      description:  |
+        A finance account
+      required:
+        - accountNumber
+        - accountName
+        - vatCode
+        - groupName
+        - groupPlacement
+      properties:
+        accountNumber:
+          description: Account number
+          type: string
+          maxLength: 20
+          example: 1012
+        accountName:
+          description: Account name
+          type: string
+          example: Consulting revenue
+          maxLength: 100
+        vatCode:
+          description: Default VAT
+          type: string
+          example: DKI25, DKU25, NOVAT
+        groupName:
+          description: The name of the group that this account is a part of
+          type: string
+          example: Revenue
+          maxLength: 100
+        groupPlacement:
+          description: This tells you whether the account belongs to RESULTS (the result statement) , ASSETS or LIABILITIES. There is also a DISTRIBUTION section, but that is rarely used in manual bookkeeping.
+          $ref: '#/components/schemas/FinanceAccountGroupPlacement'
 
     UnitsOfMeasure:
       type: object
@@ -1943,6 +2417,20 @@ components:
         pluralis:
           type: string
           example: litres
+
+    FinanceAccountGroupPlacement:
+      type: string
+      enum:
+        - RESULTS
+        - DISTRIBUTIONS
+        - ASSETS
+        - LIABILITIES
+
+    SaleType:
+      type: string
+      enum:
+        - MOBILEPAY_QRCODE
+        - INVOICE
 
     # Common in both APIs
     LanguageCode:

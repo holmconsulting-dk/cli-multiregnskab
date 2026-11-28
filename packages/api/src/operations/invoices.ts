@@ -10,6 +10,7 @@ export type InvoiceLine = {
   numberOfUnits?: string
   unitOfMeasureCode?: string
   priceEach?: string
+  discountPct?: string
   productXid?: number
 }
 
@@ -33,7 +34,8 @@ const invoiceLineSchema = z.object({
   lineNote: z.string().optional().describe('Additional line note'),
   numberOfUnits: z.string().optional().describe('Number of units'),
   unitOfMeasureCode: z.string().optional().describe('Unit of measure code'),
-  priceEach: z.string().optional().describe('Price per unit'),
+  priceEach: z.string().optional().describe('Price per unit (before discount)'),
+  discountPct: z.string().optional().describe('Optional line discount in percent, e.g. "3,15". Amount is numberOfUnits × priceEach reduced by this %'),
   productXid: z.number().optional().describe('Product ID'),
 })
 
@@ -51,7 +53,8 @@ Optional fields per line:
   lineNote          Additional description
   numberOfUnits     Quantity (e.g. "1", "2", "2.5")
   unitOfMeasureCode Unit code (e.g. "DAY", "EA") — look up valid units of measure first
-  priceEach         Price per unit — also set amount to the same total value
+  priceEach         Price per unit (before discount) — also set amount to the line total
+  discountPct       Discount in percent, e.g. "10" or "3,15". amount must be the total AFTER discount
   productXid        Rarely needed. Does NOT replace productTypeXid — both must be provided if used
 
 Notes:
@@ -120,6 +123,7 @@ Example lines:
           ...(line.numberOfUnits && { numberOfUnits: line.numberOfUnits }),
           ...(line.unitOfMeasureCode && { unitOfMeasureCode: line.unitOfMeasureCode }),
           ...(line.priceEach && { priceEach: line.priceEach }),
+          ...(line.discountPct && { discountPct: line.discountPct }),
           ...(line.productXid && { productXid: line.productXid }),
         })),
         ...(input.title && { title: input.title }),
@@ -127,5 +131,46 @@ Example lines:
     })
     if (error || !data) throw new ApiOperationError(JSON.stringify(error ?? 'Unknown error'), error, response)
     return { xid: data.xid }
+  },
+}
+
+export type AddFileToInvoiceInput = {
+  companyXid: number
+  invoiceXid: number
+  fileBodyBase64: string
+  contentType: string
+  fileName: string
+}
+
+export const addFileToInvoiceOp = {
+  name: 'add_file_to_invoice',
+  description: 'Attach a file to a draft invoice',
+  info: `Attaches a file to an existing invoice. Only works while the invoice is still a draft
+(invoices are created in draft mode by create_invoice).
+
+Required:
+  companyXid        Company ID
+  invoiceXid        Invoice ID, as returned when the invoice was created
+  fileBodyBase64    Base64-encoded file contents
+  contentType       E.g. application/pdf, image/png
+  fileName          File name, typically with a suffix such as .pdf or .png`,
+  inputSchema: {
+    companyXid: z.number().describe('Company ID'),
+    invoiceXid: z.number().describe('Invoice ID (draft invoices only)'),
+    fileBodyBase64: z.string().describe('Base64-encoded file contents'),
+    contentType: z.string().max(150).describe("Content type, e.g. 'application/pdf'"),
+    fileName: z.string().max(250).describe('File name, e.g. attachment.pdf'),
+  },
+  execute: async (input: AddFileToInvoiceInput, client: ApiClient) => {
+    const { error, response } = await client.PUT('/invoice/{companyXid}/{invoiceXid}/attached', {
+      params: { path: { companyXid: input.companyXid, invoiceXid: input.invoiceXid } },
+      body: {
+        fileBodyBase64: input.fileBodyBase64,
+        contentType: input.contentType,
+        fileName: input.fileName,
+      },
+    })
+    if (error || !response?.ok) throw new ApiOperationError(JSON.stringify(error ?? `HTTP ${response?.status}`), error, response)
+    return { ok: true as const }
   },
 }

@@ -27,6 +27,14 @@ export class AuthenticationError extends Error {
   }
 }
 
+/** Thrown by loginWithPassword when the password is correct but MFA is enabled and no extraAuth value was given. */
+export class MfaRequiredError extends Error {
+  constructor() {
+    super('Multi-factor authentication required. Retry login with the extraAuth code (e.g. from an SMS).')
+    this.name = 'MfaRequiredError'
+  }
+}
+
 export function readAuth(): StoredAuth | null {
   if (!existsSync(AUTH_FILE)) return null
   try {
@@ -72,14 +80,20 @@ async function refreshToken(expiredAuth: StoredAuth, baseUrl: string): Promise<S
 export async function loginWithPassword(
   username: string,
   password: string,
-  options?: { baseUrl?: string },
+  options?: { baseUrl?: string; extraAuth?: string },
 ): Promise<StoredAuth> {
   const baseUrl = options?.baseUrl ?? DEFAULT_BASE_URL
   const client = createFetchClient<paths>({ baseUrl })
   const { data, error, response } = await client.POST('/login', {
-    body: { userName: username, password },
+    body: { userName: username, password, ...(options?.extraAuth && { extraAuth: options.extraAuth }) },
   })
   if (error || !data) {
+    if (response && response.status === 417) {
+      throw new MfaRequiredError()
+    }
+    if (response && response.status === 406) {
+      throw new Error('Login failed. Further login attempts are currently blocked — try again later.')
+    }
     if (response && response.status === 401) {
       throw new Error('Login failed. Check your username and password.')
     }
