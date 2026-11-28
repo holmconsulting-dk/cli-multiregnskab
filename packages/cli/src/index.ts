@@ -10,6 +10,7 @@ import { registrationsArea } from './commands/registrations/index.js'
 import { accountsArea } from './commands/accounts/index.js'
 import { fiscalYearsArea } from './commands/fiscal-years/index.js'
 import { salesArea } from './commands/sales/index.js'
+import { archiveArea } from './commands/archive/index.js'
 
 declare const __VERSION__: string
 const version = typeof __VERSION__ !== 'undefined' ? __VERSION__ : 'dev'
@@ -32,5 +33,6 @@ program.addCommand(registrationsArea)
 program.addCommand(accountsArea)
 program.addCommand(fiscalYearsArea)
 program.addCommand(salesArea)
+program.addCommand(archiveArea)
 
 program.parse()

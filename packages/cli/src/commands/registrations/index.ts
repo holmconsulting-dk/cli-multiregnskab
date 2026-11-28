@@ -31,6 +31,7 @@ Bank posting convenience:
       info: `Lists all booked bookkeeping for a fiscal year (pending suggestions are NOT included).
 Each registration shows its bilagsnummer, description, attached file count, and its debit/credit lines
 (book date, account, amount, VAT code). Positive amounts are debit, negative are credit.
+Attached file IDs are shown as [files: ...]. Read a file with mr archive get --file <xid>.
 
 Required:
   --company <xid>       Company ID

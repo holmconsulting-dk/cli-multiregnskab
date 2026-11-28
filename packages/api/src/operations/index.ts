@@ -7,6 +7,7 @@ import { createInvoiceOp, addFileToInvoiceOp } from './invoices.js'
 import { listFiscalYearsOp } from './fiscal-years.js'
 import { listFinanceAccountsOp } from './accounts.js'
 import { listSalesOp } from './sales.js'
+import { listArchiveFilesOp, getArchiveFileOp, updateArchiveFileOp, deleteArchiveFileOp } from './archive.js'
 import { getAllYearRegistrationsOp } from './registrations.js'
 
 const allOps = [
@@ -26,6 +27,10 @@ const allOps = [
   listFinanceAccountsOp,
   listSalesOp,
   getAllYearRegistrationsOp,
+  listArchiveFilesOp,
+  getArchiveFileOp,
+  updateArchiveFileOp,
+  deleteArchiveFileOp,
 ]
 
 export function createOperations(client: ApiClient): RegistrableOperation[] {
@@ -49,5 +54,7 @@ export { listFiscalYearsOp } from './fiscal-years.js'
 export { listFinanceAccountsOp } from './accounts.js'
 export { listSalesOp } from './sales.js'
 export { getAllYearRegistrationsOp } from './registrations.js'
+export { listArchiveFilesOp, getArchiveFileOp, updateArchiveFileOp, deleteArchiveFileOp } from './archive.js'
+export type { UpdateArchiveFileInput } from './archive.js'
 export { ApiOperationError } from './types.js'
 export type { ApiClient, RegistrableOperation } from './types.js'

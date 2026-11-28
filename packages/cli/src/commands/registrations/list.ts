@@ -39,7 +39,7 @@ export async function list(options: ListOptions, cmd: Command) {
     return
   }
   for (const r of registrations) {
-    const files = r.filesAttached.length > 0 ? `  [${r.filesAttached.length} file(s)]` : ''
+    const files = r.filesAttached.length > 0 ? `  [files: ${r.filesAttached.map((f) => f.xid).join(', ')}]` : ''
     console.log(`#${r.registrationId}  ${r.description}${files}`)
     for (const l of r.debitCreditLines) {
       const vat = l.vatCode ? `  ${l.vatCode}` : ''
