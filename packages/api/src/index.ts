@@ -18,5 +18,6 @@ export { listBankAccountsOp, getBankBalancesOp, getBankPostingsOp } from './oper
 export { listProductsOp, listProductTypesOp, listUnitsOfMeasureOp } from './operations/index.js'
 export { createInvoiceOp, addFileToInvoiceOp } from './operations/index.js'
 export { listFiscalYearsOp, listFinanceAccountsOp, listSalesOp, getAllYearRegistrationsOp } from './operations/index.js'
+export { listArchiveFilesOp, getArchiveFileOp, updateArchiveFileOp, deleteArchiveFileOp } from './operations/index.js'
 export { ApiOperationError } from './operations/index.js'
-export type { ApiClient, RegistrableOperation, CreateCustomerInput, TestCustomerInput, CreateInvoiceInput, InvoiceLine, AddFileToInvoiceInput } from './operations/index.js'
+export type { ApiClient, RegistrableOperation, CreateCustomerInput, TestCustomerInput, CreateInvoiceInput, InvoiceLine, AddFileToInvoiceInput, UpdateArchiveFileInput } from './operations/index.js'
