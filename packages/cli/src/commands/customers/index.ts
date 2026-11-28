@@ -1,7 +1,8 @@
 import { createArea } from '../../lib/area.js'
 import { setup as listSetup, list } from './list.js'
 import { setup as createSetup, create } from './create.js'
-import { createCustomerOp } from '@holmconsulting-dk/multiregnskab-api'
+import { setup as testSetup, test } from './test.js'
+import { createCustomerOp, testCustomerOp } from '@holmconsulting-dk/multiregnskab-api'
 
 export const customersArea = createArea({
   name: 'customers',
@@ -21,6 +22,20 @@ export const customersArea = createArea({
       info: createCustomerOp.info,
       setup: createSetup,
       action: create,
+    },
+    {
+      name: 'test',
+      description: 'Get suggestions for customer data without creating it',
+      info: `${testCustomerOp.info}
+
+Required:
+  --company <xid>   Company ID
+  --name <name>     Customer name
+
+Example:
+  mr customers test --company 123 --name "Acme ApS" --cvr 12345678`,
+      setup: testSetup,
+      action: test,
     },
   ],
 })

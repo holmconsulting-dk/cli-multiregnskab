@@ -226,6 +226,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/fiscalYears/{companyXid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List of fiscal years
+         * @description This gives you a list of all the fiscal years set up for the company. Sorted with latest fiscal year first
+         */
+        get: operations["fiscalYears"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/registrations/allyear/{companyXid}/{fiscalYearXid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * All bookkeeping for the year
+         * @description This gives you all the bookkeeping (but not pending suggestions) for the specified fiscal year.
+         */
+        get: operations["registrationsAllYear"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/suggestedRegistrations": {
         parameters: {
             query?: never;
@@ -286,6 +326,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/customers/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get suggestions etc for a customer
+         * @description Provides suggestions/feedback for customer data.
+         */
+        post: operations["testCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invoices": {
         parameters: {
             query?: never;
@@ -298,11 +358,50 @@ export interface paths {
         /**
          * Create a new offer/invoice/credit-note (draft)
          * @description Typically used for basic creation of an outgoing invoice, but also allows for creation of offers and
-         *     credit notes. After creation, it will exist in draft mode. This is early access which does not apply
-         *     payment terms, etc. from customer. Also requires a product type to exist and a range of validations
-         *     are missing. Introduced later February 2026
+         *     credit notes. After creation, it will exist in draft mode. A product type is required.
+         *     Following this call, you can attach files to the invoice via another endpoint.
          */
         post: operations["createInvoice"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/invoice/{companyXid}/{invoiceXid}/attached": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add attached file to invoice draft
+         * @description Use this to add a file to the specified invoice (draft only of course).
+         */
+        put: operations["addFileToInvoice"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/sales/{companyXid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List of sales
+         * @description BETA access. This provides a list of sales. At this point, this really means 'created MobilePay QR-codes'
+         */
+        get: operations["listSales"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -319,7 +418,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * BETA access. Register a sales transaction (that may not be completed) and possibly generate QR code
+         * BETA access. Register a sales registration (that may not be completed) and possibly generate QR code
          * @description This is intended for registering a sale in a point-of-sales situation. The sale may not actually be completed.
          *     The information can feed an invoice but is otherwise used to generate a Mobiles QR code and track the likely
          *     MobilePay payment.
@@ -457,6 +556,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/financeAccounts/{companyXid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chart of accounts
+         * @description E.g. '1010' = 'Salg med moms'
+         */
+        get: operations["financeAccounts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -465,6 +584,7 @@ export interface components {
             /** @example info@multiregnskab.dk */
             userName: string;
             password: string;
+            extraAuth?: string;
         };
         RefreshTokenRequest: {
             refreshToken: string;
@@ -566,6 +686,8 @@ export interface components {
             allowDocumentsAdd: boolean;
             allowDocumentsEdit: boolean;
             allowDocumentsView: boolean;
+            /** @example 12345 */
+            mobilePayRecipient?: string;
         };
         EntityIdentification: {
             /**
@@ -791,6 +913,73 @@ export interface components {
             /** @description Recognized text */
             text: string;
         };
+        FiscalYears: {
+            fiscalYears?: components["schemas"]["FiscalYear"][];
+        };
+        FiscalYear: {
+            /**
+             * Format: int64
+             * @example 123456789
+             */
+            companyXid: number;
+            /**
+             * Format: int64
+             * @example 234567890
+             */
+            xid: number;
+            /**
+             * @description First date of the fiscal year
+             * @example 2026-07-01
+             */
+            startDate: string;
+            /**
+             * @description Last date of the fiscal year
+             * @example 2027-06-30
+             */
+            endDate: string;
+            /** @description true if the year is 'closed' for bookkeeping */
+            closed: boolean;
+        };
+        AllYear: {
+            bookedRegistrations?: components["schemas"]["BookedRegistration"][];
+        };
+        BookedRegistration: {
+            /** @description An ID, that in danish would be 'bilagsnummer' */
+            registrationId: string;
+            description: string;
+            /** @description Lines with date, finance account, vat and amount */
+            debitCreditLines: components["schemas"]["BookedDebitCreditLine"][];
+            /**
+             * @description References to archive files attached to this registration.
+             *     The xid can be used via the archiveFile endpoint to retrieve details
+             *     and contents of the file.
+             */
+            filesAttached: components["schemas"]["EntityIdentification"][];
+        };
+        BookedDebitCreditLine: {
+            /**
+             * @description The date on which the amount is applied to the finance account
+             * @example 2026-12-31
+             */
+            bookDate: string;
+            /** @example 3020 */
+            accountNumber: string;
+            /** @example Husleje */
+            accountName: string;
+            /**
+             * @description Note that you will find the vat amount(s) in their own debet/credit line.
+             *     This attribute helps you identify which other line(s) (if any) was the source of the vat amount.
+             *     A line entered by the user as '100 DKK with DKI25 vat', will appear in a line with 80 DKK and DKI25 vatCode,
+             *     while the 20 DKK will appear on a line with the 'incoming vat' finance account (and no vatCode).
+             * @example DKI25
+             */
+            vatCode?: string;
+            /**
+             * @description Positive is debet and negative is credit
+             * @example 9.999,99
+             */
+            amount: string;
+        };
         CustomerList: {
             customers?: components["schemas"]["Customer"][];
         };
@@ -852,6 +1041,22 @@ export interface components {
             /** @description Required if electronicInvoice is true */
             electronicInvoiceAddress?: string;
         };
+        CustomerTest: {
+            customerName?: string;
+            /** @description E.g. CVR number for Danish business customers */
+            companyIdentifier?: string;
+            address1?: string;
+            address2?: string;
+            address3?: string;
+            zipCode?: string;
+            city?: string;
+            /** @example DK */
+            countryCode?: string;
+            /** @description Required if electronicInvoice is true */
+            electronicInvoiceDestinationType?: components["schemas"]["ElectronicInvoiceDestinationType"];
+            /** @description Required if electronicInvoice is true */
+            electronicInvoiceAddress?: string;
+        };
         Invoice: {
             /**
              * Format: int64
@@ -907,7 +1112,7 @@ export interface components {
              * @example 123456789
              */
             productXid?: number;
-            /** @description Item text */
+            /** @description Item text. Is required, but will be overriden by server if productXid is provided. */
             lineText: string;
             /** @description More detailed description for the line item */
             lineNote?: string;
@@ -922,10 +1127,15 @@ export interface components {
              */
             unitOfMeasureCode?: string;
             /**
-             * @description The price of each 'unit'. Multiply numberOfUnits with this to get line amount
+             * @description The price of each 'unit'. Multiply numberOfUnits with this to get line amount (before discount)
              * @example 33,95
              */
             priceEach?: string;
+            /**
+             * @description An optional discount (in %) for the line. Amount will be numberOfUnits times priceEach reduced by this %
+             * @example 3,15
+             */
+            discountPct?: string;
             /**
              * @description Amount for the line (before possible VAT)
              * @example 3.35,00
@@ -934,10 +1144,18 @@ export interface components {
             /**
              * Format: int64
              * @description Identification of the product type for the invoice line. It is required for determining finance booking
-             *     and application of VAT
+             *     and application of VAT. Is required, but will be overridden by server if productXid is provided.
              * @example 123456789
              */
             productTypeXid: number;
+        };
+        InvoiceAttachedFile: {
+            /** @description base64 encoded file contents */
+            fileBodyBase64: string;
+            /** @description E.g. 'application/pdf', 'image/png', etc. */
+            contentType: string;
+            /** @description A file name - typically having a suffix such as .pdf or .png. */
+            fileName: string;
         };
         SalesRequest: {
             /**
@@ -1169,6 +1387,31 @@ export interface components {
              */
             banksIdentification?: string;
         };
+        SalesList: {
+            sales?: components["schemas"]["Sale"][];
+        };
+        Sale: {
+            /**
+             * Format: int64
+             * @example 123456789
+             */
+            companyXid: number;
+            /**
+             * Format: int64
+             * @example 234567890
+             */
+            xid: number;
+            /** @description Type of sales - QR or invoice */
+            salesType: components["schemas"]["SaleType"];
+            /** @example 9.999,99 */
+            amount: string;
+            /**
+             * Format: int64
+             * @example 234567890
+             */
+            customerXid?: number;
+            customerName?: string;
+        };
         PriceAndCurrency: {
             /**
              * @description A price
@@ -1180,6 +1423,36 @@ export interface components {
              * @example DKK
              */
             currencyCode: string;
+        };
+        /** @description A list of finance accounts */
+        FinanceAccounts: {
+            /** @description List of finance accounts */
+            financeAccountList: components["schemas"]["FinanceAccount"][];
+        };
+        /** @description A finance account */
+        FinanceAccount: {
+            /**
+             * @description Account number
+             * @example 1012
+             */
+            accountNumber: string;
+            /**
+             * @description Account name
+             * @example Consulting revenue
+             */
+            accountName: string;
+            /**
+             * @description Default VAT
+             * @example DKI25, DKU25, NOVAT
+             */
+            vatCode: string;
+            /**
+             * @description The name of the group that this account is a part of
+             * @example Revenue
+             */
+            groupName: string;
+            /** @description This tells you whether the account belongs to RESULTS (the result statement) , ASSETS or LIABILITIES. There is also a DISTRIBUTION section, but that is rarely used in manual bookkeeping. */
+            groupPlacement: components["schemas"]["FinanceAccountGroupPlacement"];
         };
         UnitsOfMeasure: {
             /** @description List of units of measure */
@@ -1193,6 +1466,10 @@ export interface components {
             /** @example litres */
             pluralis: string;
         };
+        /** @enum {string} */
+        FinanceAccountGroupPlacement: "RESULTS" | "DISTRIBUTIONS" | "ASSETS" | "LIABILITIES";
+        /** @enum {string} */
+        SaleType: "MOBILEPAY_QRCODE" | "INVOICE";
         /** @enum {string} */
         LanguageCode: "DA" | "EN";
         /** @enum {string} */
@@ -1233,6 +1510,20 @@ export interface operations {
             };
             /** @description Not authorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Further login attempts currently blocked */
+            406: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Password correct, but MFA enabled and no extraAuth value provided. Locate the extraAuth value in e.g. an SMS and try again */
+            417: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -1635,6 +1926,68 @@ export interface operations {
             };
         };
     };
+    fiscalYears: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identification of company */
+                companyXid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of fiscal years */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FiscalYears"];
+                };
+            };
+            /** @description Not authorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    registrationsAllYear: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identification of company */
+                companyXid: number;
+                /** @description Identification of fiscalYear. Get this value from the fiscalYears endpoint */
+                fiscalYearXid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description All year bookkeeping */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AllYear"];
+                };
+            };
+            /** @description Not authorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     createSuggestedRegistration: {
         parameters: {
             query?: never;
@@ -1729,6 +2082,38 @@ export interface operations {
             };
         };
     };
+    testCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** @description Customer structure. Provide value zero for xid */
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Customer"];
+            };
+        };
+        responses: {
+            /** @description Identification of the customer created */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CustomerTest"];
+                };
+            };
+            /** @description Not authorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     createInvoice: {
         parameters: {
             query?: never;
@@ -1750,6 +2135,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["EntityIdentification"];
+                };
+            };
+            /** @description Not authorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    addFileToInvoice: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identification of company */
+                companyXid: number;
+                /** @description Identification of the invoice */
+                invoiceXid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["InvoiceAttachedFile"];
+            };
+        };
+        responses: {
+            /** @description Completed OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not authorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    listSales: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identification of company */
+                companyXid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of sales */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesList"];
                 };
             };
             /** @description Not authorized */
@@ -1955,7 +2404,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                /** @description Language - should 'da' or 'en' */
+                /** @description Language - should be 'da' or 'en' */
                 language: string;
             };
             cookie?: never;
@@ -1969,6 +2418,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnitsOfMeasure"];
+                };
+            };
+            /** @description Not authorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    financeAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identification of company */
+                companyXid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of finance accounts */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceAccounts"];
                 };
             };
             /** @description Not authorized */
