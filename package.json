@@ -1,9 +1,26 @@
 {
-  "workspaces": ["packages/*"],
+  "name": "@holmconsulting/cli-multiregnskab",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "mr": "./dist/index.js"
+  },
   "scripts": {
-    "generate-api": "bun run --cwd packages/api generate-api",
-    "build": "bun run --cwd packages/api build && bun run --cwd packages/cli build",
-    "dev": "bun run --cwd packages/cli dev",
-    "test": "bun run --cwd packages/api test && bun run --cwd packages/cli test"
+    "build": "bun build src/index.ts --target node --define '__VERSION__=\"dev\"' --outfile dist/index.js && chmod +x dist/index.js",
+    "dev": "bun run src/index.ts",
+    "test": "bun test src/ tests/",
+    "typecheck": "tsc --noEmit",
+    "generate-api": "openapi-typescript public-client-api-v1.yaml -o src/api/types.ts"
+  },
+  "dependencies": {
+    "commander": "^12.0.0",
+    "openapi-fetch": "^0.13.5"
+  },
+  "devDependencies": {
+    "@types/bun": "latest",
+    "@types/node": "^25.3.5",
+    "openapi-typescript": "^7.8.0",
+    "typescript": "^5.0.0"
   }
 }

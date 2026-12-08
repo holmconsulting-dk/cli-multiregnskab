@@ -2,41 +2,33 @@
 
 ## Project
 
-Bun workspace monorepo with two packages:
+One Bun package. It builds the CLI tool `mr` (Commander.js).
 
-- **`packages/api`** (`@holmconsulting-dk/multiregnskab-api`) — typed openapi-fetch client, auth utilities, and generated types. Independently consumable by MCP servers and other integrations.
-- **`packages/cli`** (`@holmconsulting/cli-multiregnskab`) — CLI tool (`mr`) built with Commander.js. Depends on `packages/api` via `workspace:*`.
+- `src/api/` — internal API layer: typed openapi-fetch client, auth, generated types, hand-written operations. It is not published separately; it ships inside each CLI release.
+- `src/commands/`, `src/lib/` — the CLI.
 
-The API spec lives in `public-client-api-v1.yaml` (repo root, shared source of truth).
+The API spec lives in `public-client-api-v1.yaml` (repo root).
 
 ## Commands
 
-Run from repo root:
-
 - `bun run dev` — run CLI from source
-- `bun run build` — build both packages (api first, then cli binary)
-- `bun run generate-api` — regenerate `packages/api/src/types.ts` from spec
-- `bun run test` — run CLI tests
-
-Or scoped:
-
-- `bun run --cwd packages/api build` — compile api to `packages/api/dist/`
-- `bun run --cwd packages/cli build` — compile cli binary to `packages/cli/dist/`
-- `bun run --cwd packages/api pack` — build a local `.tgz` for testing outside the workspace (e.g. by the MCP server repo); not committed, gitignored
+- `bun run build` — build the CLI to `dist/index.js`
+- `bun run typecheck` — type-check `src/` (tests excluded)
+- `bun run generate-api` — regenerate `src/api/types.ts` from spec
+- `bun run test` — run all tests (`src/` and `tests/`)
 
 ## Architecture
 
-See [`docs/architecture.md`](docs/architecture.md) for a fuller explanation, including the
-split between the generated-types layer and the hand-written operations layer inside
-`packages/api`.
+See [`docs/architecture.md`](docs/architecture.md) for the split between the generated-types layer and the hand-written operations layer.
 
-### `packages/api`
+### `src/api`
 
-- `src/client.ts` — openapi-fetch client, auth middleware, token refresh, auth file I/O
-- `src/types.ts` — auto-generated from `public-client-api-v1.yaml`
-- `src/index.ts` — public exports: `createClient`, `createUnauthenticatedClient`, `readAuth`, `writeAuth`, `clearAuth`, types
+- `client.ts` — openapi-fetch client, auth middleware, token refresh, auth file I/O
+- `types.ts` — auto-generated from `public-client-api-v1.yaml`
+- `operations/` — one `xxxOp` object per endpoint group, with `execute()` and optional `info` text
+- `index.ts` — exports used by the commands
 
-### `packages/cli`
+### Commands
 
 Commands are organised into areas (e.g. `bank`, `invoices`). Each area has:
 - `src/commands/<area>/index.ts` — registers subcommands via `createArea()`
@@ -52,10 +44,7 @@ The spec `required` fields are not always accurate — the API may enforce addit
 
 ## Releasing
 
-Two independent release tracks, both triggered by tag push:
-
-- `v*` tags → GitHub Actions builds CLI binaries for macOS arm64/x64, Linux x64, Windows x64
-- `api-v*` tags → GitHub Actions publishes `@holmconsulting-dk/multiregnskab-api` to GitHub Packages
+A `v*` tag push → GitHub Actions builds CLI binaries for macOS arm64/x64, Linux x64, Windows x64. The API layer ships inside these binaries.
 
 ## Known API quirks
 
