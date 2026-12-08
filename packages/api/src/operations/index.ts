@@ -6,6 +6,7 @@ import { listProductsOp, listProductTypesOp, listUnitsOfMeasureOp } from './prod
 import { createInvoiceOp, addFileToInvoiceOp } from './invoices.js'
 import { listFiscalYearsOp } from './fiscal-years.js'
 import { listFinanceAccountsOp } from './accounts.js'
+import { listVatCodesOp } from './vat-codes.js'
 import { listSalesOp } from './sales.js'
 import { listArchiveFilesOp, getArchiveFileOp, updateArchiveFileOp, deleteArchiveFileOp } from './archive.js'
 import { getAllYearRegistrationsOp } from './registrations.js'
@@ -25,6 +26,7 @@ const allOps = [
   testCustomerOp,
   listFiscalYearsOp,
   listFinanceAccountsOp,
+  listVatCodesOp,
   listSalesOp,
   getAllYearRegistrationsOp,
   listArchiveFilesOp,
@@ -52,6 +54,7 @@ export { createInvoiceOp, addFileToInvoiceOp } from './invoices.js'
 export type { CreateInvoiceInput, InvoiceLine, AddFileToInvoiceInput } from './invoices.js'
 export { listFiscalYearsOp } from './fiscal-years.js'
 export { listFinanceAccountsOp } from './accounts.js'
+export { listVatCodesOp } from './vat-codes.js'
 export { listSalesOp } from './sales.js'
 export { getAllYearRegistrationsOp } from './registrations.js'
 export { listArchiveFilesOp, getArchiveFileOp, updateArchiveFileOp, deleteArchiveFileOp } from './archive.js'

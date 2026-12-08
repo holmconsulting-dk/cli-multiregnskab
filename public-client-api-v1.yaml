@@ -24,6 +24,8 @@ info:
     
     Recent changes...
     
+    1.0.24 : Added list of VAT codes
+
     1.0.23 : Added list of fiscal year and first phase of "all year" (all bookkeeping in fiscal year)
     
     1.0.22 : Added 'discountPct' to invoice lines
@@ -38,7 +40,7 @@ info:
 
     1.0.19 : Changed name of trace header
 
-  version: "1.0.23"
+  version: "1.0.24"
   title: Multi-Regnskab Public Client API
   contact:
     email: info@multiregnskab.dk
@@ -942,6 +944,34 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/UnitsOfMeasure'
+        '401':
+          description: Not authorized
+
+  /vatCodes/{companyXid}:
+    get:
+      tags:
+        - options
+      summary: List of vat codes
+      description: |
+        E.g. DKI25 for Danish 25% purchase VAT (indgående moms / købsmoms) and DKU25 for Danish 25% sales VAT (udgående moms / salgsmoms)
+      parameters:
+        - name: companyXid
+          in: path
+          required: true
+          description: Identification of company
+          schema:
+            type: integer
+            format: int64
+      security:
+        - UserToken: []
+      operationId: vatCodes
+      responses:
+        '200':
+          description: List of vat codes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VatCodes'
         '401':
           description: Not authorized
 
@@ -2417,6 +2447,34 @@ components:
         pluralis:
           type: string
           example: litres
+
+    VatCodes:
+      type: object
+      required:
+        - codes
+      properties:
+        codes:
+          type: array
+          description: List of vat codes
+          items:
+            $ref: '#/components/schemas/VatCode'
+
+    VatCode:
+      type: object
+      required:
+        - code
+        - nameDa
+        - nameEn
+      properties:
+        code:
+          type: string
+          example: DKI25
+        nameDa:
+          type: string
+          example: Køb 25%
+        nameEn:
+          type: string
+          example: Buy 25%
 
     FinanceAccountGroupPlacement:
       type: string
