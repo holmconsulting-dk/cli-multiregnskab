@@ -2,8 +2,8 @@
 
 A command-line interface for the [Multiregnskab](https://multiregnskab.dk) accounting API. Installed as `mr`.
 
-See [`docs/architecture.md`](docs/architecture.md) for the repository's package structure
-and the layers inside the API package.
+See [`docs/architecture.md`](docs/architecture.md) for the repository structure
+and the two layers of the API code in `src/api/`.
 
 ## Prerequisites
 
