@@ -556,6 +556,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/vatCodes/{companyXid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List of vat codes
+         * @description E.g. DKI25 for Danish 25% purchase VAT (indgående moms / købsmoms) and DKU25 for Danish 25% sales VAT (udgående moms / salgsmoms)
+         */
+        get: operations["vatCodes"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/financeAccounts/{companyXid}": {
         parameters: {
             query?: never;
@@ -1465,6 +1485,18 @@ export interface components {
             singularis: string;
             /** @example litres */
             pluralis: string;
+        };
+        VatCodes: {
+            /** @description List of vat codes */
+            codes: components["schemas"]["VatCode"][];
+        };
+        VatCode: {
+            /** @example DKI25 */
+            code: string;
+            /** @example Køb 25% */
+            nameDa: string;
+            /** @example Buy 25% */
+            nameEn: string;
         };
         /** @enum {string} */
         FinanceAccountGroupPlacement: "RESULTS" | "DISTRIBUTIONS" | "ASSETS" | "LIABILITIES";
@@ -2418,6 +2450,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UnitsOfMeasure"];
+                };
+            };
+            /** @description Not authorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    vatCodes: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Identification of company */
+                companyXid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of vat codes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VatCodes"];
                 };
             };
             /** @description Not authorized */

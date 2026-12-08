@@ -80,7 +80,7 @@ Line fields:
   accountNumber   Finance account, e.g. "3020" (required)
   amount          Line amount as a string. Negative for credits, positive for debits.
                   Danish format ("-1.250,00") and international ("-1250.00") both accepted.
-  vatCode         VAT code, e.g. "DKI25" (optional)
+  vatCode         VAT code, e.g. "DKI25" (optional, see mr vat-codes list)
 
 Lines must reflect classic double-entry: the sum of all line amounts should balance to zero.
 

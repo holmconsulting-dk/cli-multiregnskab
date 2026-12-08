@@ -1,6 +1,7 @@
 import { test, expect } from 'bun:test'
 import { listFiscalYearsOp } from './fiscal-years.js'
 import { listFinanceAccountsOp } from './accounts.js'
+import { listVatCodesOp } from './vat-codes.js'
 import { listSalesOp } from './sales.js'
 import { getAllYearRegistrationsOp } from './registrations.js'
 import { testCustomerOp } from './customers.js'
@@ -107,4 +108,16 @@ test('createInvoiceOp forwards discountPct on lines', async () => {
     recordingClient({ xid: 5 }, calls)
   )
   expect(calls[0].init.body.lines[0].discountPct).toBe('10')
+})
+
+test('listVatCodesOp calls /vatCodes/{companyXid}', async () => {
+  const calls: Call[] = []
+  const result = await listVatCodesOp.execute({ companyXid: 7 }, recordingClient({ codes: [{ code: 'DKI25', nameDa: 'Køb 25%', nameEn: 'Buy 25%' }] }, calls))
+  expect(result.codes[0].code).toBe('DKI25')
+  expect(calls[0].path).toBe('/vatCodes/{companyXid}')
+  expect(calls[0].init.params.path).toEqual({ companyXid: 7 })
+})
+
+test('listVatCodesOp throws ApiOperationError on error', async () => {
+  await expect(listVatCodesOp.execute({ companyXid: 1 }, errorClient())).rejects.toBeInstanceOf(ApiOperationError)
 })
