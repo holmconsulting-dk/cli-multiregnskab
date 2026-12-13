@@ -23,9 +23,9 @@ export function setup(cmd: Command) {
   setupCompanyOption(cmd)
   cmd
     .option('--customer <xid>', 'customer ID (required)')
-    .option('--date <date>', 'invoice date, e.g. 2026-03-07 (required)')
+    .option('--date <date>', 'invoice date, e.g. 2026-03-07 (required). Must be in an open fiscal year; see: mr fiscal-years list')
     .option('--lines <file>', 'path to JSON file containing invoice lines (required)')
-    .option('--title <title>', 'invoice title')
+    .option('--title <title>', 'invoice title (required)')
     .option('--credit-note', 'create as credit note instead of invoice')
     .option('--offer', 'create as offer instead of invoice')
     .option('--reverse-charge', 'show reverse charge on the invoice')
@@ -37,6 +37,7 @@ export async function create(options: CreateOptions, cmd: Command) {
   const companyXid = parseCompanyXid(options, cmd)
 
   if (!options.customer) fail(cmd, '--customer <xid> is required')
+  if (!options.title?.trim()) fail(cmd, '--title <title> is required. The backend refuses an invoice without a title.')
   if (!options.date) fail(cmd, '--date <date> is required')
   if (!options.lines) fail(cmd, '--lines <file> is required. Provide a path to a JSON file with invoice lines.')
 
@@ -66,7 +67,7 @@ export async function create(options: CreateOptions, cmd: Command) {
         customerXid,
         date: options.date!,
         lines: lines!,
-        ...(options.title && { title: options.title }),
+        title: options.title!,
         creditNote: options.creditNote ?? false,
         offer: options.offer ?? false,
         reverseCharge: options.reverseCharge ?? false,

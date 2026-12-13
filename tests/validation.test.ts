@@ -28,25 +28,25 @@ afterAll(() => rmSync(TMP, { recursive: true, force: true }))
 // ---------------------------------------------------------------------------
 
 test('invoices create: missing --customer', () => {
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--date', '2026-01-01', '--lines', '/dev/null')
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--date', '2026-01-01', '--lines', '/dev/null')
   expect(exitCode).toBe(1)
   expect(stderr).toContain('--customer')
 })
 
 test('invoices create: missing --date', () => {
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--lines', '/dev/null')
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--customer', '456', '--lines', '/dev/null')
   expect(exitCode).toBe(1)
   expect(stderr).toContain('--date')
 })
 
 test('invoices create: missing --lines', () => {
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--date', '2026-01-01')
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--customer', '456', '--date', '2026-01-01')
   expect(exitCode).toBe(1)
   expect(stderr).toContain('--lines')
 })
 
 test('invoices create: invalid date format', () => {
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--date', '07-05-2026', '--lines', '/dev/null')
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--customer', '456', '--date', '07-05-2026', '--lines', '/dev/null')
   expect(exitCode).toBe(1)
   expect(stderr).toContain('YYYY-MM-DD')
 })
@@ -57,35 +57,35 @@ test('invoices create: invalid date format', () => {
 
 test('invoices create: line missing lineText', async () => {
   const lines = await writeTmp('missing-linetext.json', [{ amount: '100', productTypeXid: 1 }])
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
   expect(exitCode).toBe(1)
   expect(stderr).toContain('lineText')
 })
 
 test('invoices create: line missing amount', async () => {
   const lines = await writeTmp('missing-amount.json', [{ lineText: 'Test', productTypeXid: 1 }])
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
   expect(exitCode).toBe(1)
   expect(stderr).toContain('amount')
 })
 
 test('invoices create: line missing productTypeXid', async () => {
   const lines = await writeTmp('missing-producttypexid.json', [{ lineText: 'Test', amount: '100' }])
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
   expect(exitCode).toBe(1)
   expect(stderr).toContain('productTypeXid')
 })
 
 test('invoices create: productXid without productTypeXid shows helpful error', async () => {
   const lines = await writeTmp('producttypexid-hint.json', [{ lineText: 'Test', amount: '100', productXid: 999 }])
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
   expect(exitCode).toBe(1)
   expect(stderr).toContain('productXid does not replace productTypeXid')
 })
 
 test('invoices create: empty lines array', async () => {
   const lines = await writeTmp('empty-lines.json', [])
-  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
+  const { exitCode, stderr } = mr('invoices', 'create', '--title', 'T', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', lines)
   expect(exitCode).toBe(1)
   expect(stderr).toContain('non-empty')
 })
@@ -260,4 +260,10 @@ test('registrations create: too many files attached', async () => {
   )
   expect(exitCode).toBe(1)
   expect(stderr).toContain('at most 3')
+})
+
+test('invoices create: missing title', () => {
+  const { exitCode, stderr } = mr('invoices', 'create', '--company', '123', '--customer', '456', '--date', '2026-01-01', '--lines', '/dev/null')
+  expect(exitCode).toBe(1)
+  expect(stderr).toContain('--title')
 })

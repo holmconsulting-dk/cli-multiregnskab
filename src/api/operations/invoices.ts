@@ -39,7 +39,7 @@ export type CreateInvoiceInput = {
   customerXid: number
   date: string
   lines: InvoiceLine[]
-  title?: string
+  title: string
   creditNote?: boolean
   offer?: boolean
   reverseCharge?: boolean
@@ -49,6 +49,10 @@ export type CreateInvoiceInput = {
 
 export const createInvoiceOp = {
   info: `Creates a new invoice (or offer/credit note) for a company in draft mode.
+
+Required fields on the invoice:
+  title             Invoice title. The backend refuses an invoice without it.
+  date              Invoice date. It must be in an open fiscal year. List fiscal years first.
 
 Required fields per line:
   lineText          Description of the line item
@@ -88,7 +92,10 @@ Example lines:
 ]`,
   execute: async (input: CreateInvoiceInput, client: ApiClient) => {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(input.date)) {
-      throw new Error(`Invalid date format: ${input.date}. Expected YYYY-MM-DD.`)
+      throw new Error(`Invalid date format: ${input.date}. Expected YYYY-MM-DD. The date must be in an open fiscal year.`)
+    }
+    if (!input.title || !input.title.trim()) {
+      throw new Error('title is required and cannot be empty. The backend refuses an invoice without a title.')
     }
     if (!Array.isArray(input.lines) || input.lines.length === 0) {
       throw new Error('lines must be a non-empty array')
@@ -129,7 +136,7 @@ Example lines:
           ...(line.discountPct && { discountPct: line.discountPct }),
           ...(line.productXid && { productXid: line.productXid }),
         })),
-        ...(input.title && { title: input.title }),
+        title: input.title,
       },
     })
     if (error || !data) throw new ApiOperationError(JSON.stringify(error ?? 'Unknown error'), error, response)
