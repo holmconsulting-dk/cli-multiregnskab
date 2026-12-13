@@ -103,6 +103,7 @@ test('createInvoiceOp forwards discountPct on lines', async () => {
       companyXid: 1,
       customerXid: 2,
       date: '2026-01-31',
+      title: 'Test',
       lines: [{ lineText: 'x', amount: '90', productTypeXid: 3, priceEach: '100', numberOfUnits: '1', discountPct: '10' }],
     },
     recordingClient({ xid: 5 }, calls)

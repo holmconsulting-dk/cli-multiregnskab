@@ -16,6 +16,7 @@ const baseInput = {
   companyXid: 1,
   customerXid: 5,
   date: '2026-01-15',
+  title: 'Test invoice',
   lines: [validLine],
 }
 
@@ -131,4 +132,26 @@ test('createInvoiceOp rejects ambiguous dot amounts', async () => {
   await expect(
     createInvoiceOp.execute({ ...baseInput, lines: [{ ...validLine, amount: '1.234' }] }, client),
   ).rejects.toThrow('ambiguous')
+})
+
+// ---------------------------------------------------------------------------
+// Title (required by the backend)
+// ---------------------------------------------------------------------------
+
+test('createInvoiceOp throws on a missing title without calling the backend', async () => {
+  let called = false
+  const client = { POST: async () => { called = true; return { data: { xid: 1 }, error: undefined } } } as unknown as ApiClient
+  const input = { ...baseInput, title: undefined } as never
+  await expect(createInvoiceOp.execute(input, client)).rejects.toThrow('title is required')
+  expect(called).toBe(false)
+})
+
+test('createInvoiceOp throws on a blank title', async () => {
+  await expect(createInvoiceOp.execute({ ...baseInput, title: '   ' }, mockPostClient({ xid: 1 }))).rejects.toThrow('title is required')
+})
+
+test('createInvoiceOp always sends the title', async () => {
+  const { client, calls } = capturePostClient()
+  await createInvoiceOp.execute(baseInput, client)
+  expect((calls[0].body as unknown as { title: string }).title).toBe('Test invoice')
 })
