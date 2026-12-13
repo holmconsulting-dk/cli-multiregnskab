@@ -147,7 +147,14 @@ export const testCustomerOp = {
 address for a company identifier (CVR number). Nothing is created.
 
 Provide customerName plus whatever you know (e.g. companyIdentifier). Fields you leave out
-are sent empty. The response contains only the fields the server has suggestions for.`,
+are sent empty. The response contains only the fields the server has suggestions for.
+
+Reading the response:
+  - A field with a value is a suggestion from the server.
+  - A field that is null means the server has no suggestion for it.
+  - All fields null means the server has no suggestions. It does NOT prove that the data is
+    correct, and it does NOT prove that the CVR exists. The response has no field that says if
+    the identifier was found. Check the data with the user before you create the customer.`,
   execute: async (input: TestCustomerInput, client: ApiClient) => {
     const { data, error, response } = await client.POST('/customers/test', {
       body: {

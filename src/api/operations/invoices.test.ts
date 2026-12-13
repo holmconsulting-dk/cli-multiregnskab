@@ -155,3 +155,7 @@ test('createInvoiceOp always sends the title', async () => {
   await createInvoiceOp.execute(baseInput, client)
   expect((calls[0].body as unknown as { title: string }).title).toBe('Test invoice')
 })
+
+test('createInvoiceOp info warns about productXid without a product type', () => {
+  expect(createInvoiceOp.info).toContain('no product type')
+})
