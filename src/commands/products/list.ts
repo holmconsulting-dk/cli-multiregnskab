@@ -26,17 +26,18 @@ export async function list(options: { company?: string }, cmd: Command) {
   const colXid = Math.max('ID'.length, ...products.map((p) => String(p.productXid).length))
   const colProductId = col('ProductId', products.map((p) => p.productId))
   const colName = col('Name', products.map((p) => p.productName))
+  const colType = col('ProductType', products.map((p) => (p.productTypeXid ? String(p.productTypeXid) : '-')))
   const colUnit = col('Unit', products.map((p) => p.unitOfMeasureCode))
   const colPrice = col('Price', products.map((p) => p.prices[0]?.price))
 
-  const header = `${'ID'.padEnd(colXid)}  ${'ProductId'.padEnd(colProductId)}  ${'Name'.padEnd(colName)}  ${'Unit'.padEnd(colUnit)}  Price`
-  const divider = `${'-'.repeat(colXid)}  ${'-'.repeat(colProductId)}  ${'-'.repeat(colName)}  ${'-'.repeat(colUnit)}  ${'-'.repeat(colPrice)}`
+  const header = `${'ID'.padEnd(colXid)}  ${'ProductId'.padEnd(colProductId)}  ${'Name'.padEnd(colName)}  ${'ProductType'.padEnd(colType)}  ${'Unit'.padEnd(colUnit)}  Price`
+  const divider = `${'-'.repeat(colXid)}  ${'-'.repeat(colProductId)}  ${'-'.repeat(colName)}  ${'-'.repeat(colType)}  ${'-'.repeat(colUnit)}  ${'-'.repeat(colPrice)}`
 
   console.log(header)
   console.log(divider)
   for (const p of products) {
     console.log(
-      `${String(p.productXid).padEnd(colXid)}  ${(p.productId ?? '').padEnd(colProductId)}  ${p.productName.padEnd(colName)}  ${p.unitOfMeasureCode.padEnd(colUnit)}  ${p.prices[0]?.price ?? ''}`
+      `${String(p.productXid).padEnd(colXid)}  ${(p.productId ?? '').padEnd(colProductId)}  ${p.productName.padEnd(colName)}  ${(p.productTypeXid ? String(p.productTypeXid) : '-').padEnd(colType)}  ${p.unitOfMeasureCode.padEnd(colUnit)}  ${p.prices[0]?.price ?? ''}`
     )
   }
 }

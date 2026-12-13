@@ -97,3 +97,8 @@ test('createCustomerOp succeeds with valid einvoice fields', async () => {
   )
   expect(result).toEqual({ xid: 99 })
 })
+
+test('testCustomerOp info explains null fields', async () => {
+  const { testCustomerOp } = await import('./customers.js')
+  expect(testCustomerOp.info).toContain('null means the server has no suggestion')
+})

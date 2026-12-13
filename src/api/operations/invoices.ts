@@ -65,7 +65,9 @@ Optional fields per line:
   unitOfMeasureCode Unit code (e.g. "DAY", "EA") — look up valid units of measure first
   priceEach         Price per unit (before discount) — also set amount to the line total
   discountPct       Discount in percent, e.g. "10" or "3,15". amount must be the total AFTER discount
-  productXid        Rarely needed. Does NOT replace productTypeXid — both must be provided if used
+  productXid        Rarely needed. Does NOT replace productTypeXid — both must be provided if used.
+                    The backend refuses a line with productXid when the product has no product type.
+                    Use productXid only when the product has a product type in "mr products list".
 
 Notes:
   - Numbers use a comma as decimal separator, e.g. "1234,50". The backend reads "1234.50" as 123450.
