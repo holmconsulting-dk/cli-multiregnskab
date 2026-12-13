@@ -1,6 +1,27 @@
 import { ApiOperationError } from './types.js'
 import type { ApiClient } from './types.js'
 
+
+const AMOUNT_FIELDS = ['amount', 'numberOfUnits', 'priceEach', 'discountPct'] as const
+
+/**
+ * The backend reads numbers in Danish format: "1234.50" is stored as 123450.
+ * Convert numbers and dot-decimal strings to a comma decimal. Reject strings
+ * that are ambiguous.
+ */
+export function toDanishDecimal(value: unknown, field: string, lineIndex: number): string {
+  const where = `Line ${lineIndex}: ${field}`
+  if (typeof value === 'number') {
+    if (!Number.isFinite(value)) throw new Error(`${where} is not a valid number`)
+    return String(value).replace('.', ',')
+  }
+  const s = String(value).trim()
+  if (!s.includes('.')) return s
+  if (/^-?\d+\.\d{1,2}$/.test(s)) return s.replace('.', ',')
+  if (s.includes(',') && s.lastIndexOf(',') > s.lastIndexOf('.')) return s
+  throw new Error(`${where} "${s}" is ambiguous. Use a comma as decimal separator, e.g. "1234,50".`)
+}
+
 export type InvoiceLine = {
   lineText: string
   amount: string
@@ -36,13 +57,15 @@ Required fields per line:
 
 Optional fields per line:
   lineNote          Additional description
-  numberOfUnits     Quantity (e.g. "1", "2", "2.5")
+  numberOfUnits     Quantity (e.g. "1", "2", "2,5")
   unitOfMeasureCode Unit code (e.g. "DAY", "EA") — look up valid units of measure first
   priceEach         Price per unit (before discount) — also set amount to the line total
   discountPct       Discount in percent, e.g. "10" or "3,15". amount must be the total AFTER discount
   productXid        Rarely needed. Does NOT replace productTypeXid — both must be provided if used
 
 Notes:
+  - Numbers use a comma as decimal separator, e.g. "1234,50". The backend reads "1234.50" as 123450.
+    The CLI converts JSON numbers and strings like "2.5" to "2,5", and rejects ambiguous strings like "1.234".
   - amount is always required on each line, even when priceEach × numberOfUnits fully defines it
   - productTypeXid is a number, not a string
   - linesHaveNumberAndPriceEach shows quantity and unit price columns on the printed invoice
@@ -70,10 +93,17 @@ Example lines:
     if (!Array.isArray(input.lines) || input.lines.length === 0) {
       throw new Error('lines must be a non-empty array')
     }
+    const lines: InvoiceLine[] = []
     for (let i = 0; i < input.lines.length; i++) {
-      const line = input.lines[i]
+      const line = { ...input.lines[i] }
+      lines.push(line)
       if (!line.lineText) throw new Error(`Line ${i}: missing required field "lineText"`)
       if (!line.amount) throw new Error(`Line ${i}: missing required field "amount"`)
+      for (const f of AMOUNT_FIELDS) {
+        if (line[f] !== undefined && line[f] !== null && line[f] !== '') {
+          line[f] = toDanishDecimal(line[f], f, i)
+        }
+      }
       if (!line.productTypeXid) throw new Error(`Line ${i}: missing required field "productTypeXid". Note: productXid does not replace productTypeXid`)
     }
     const { data, error, response } = await client.POST('/invoices', {
@@ -87,7 +117,7 @@ Example lines:
         reverseCharge: input.reverseCharge ?? false,
         linesHaveProductId: input.linesHaveProductId ?? false,
         linesHaveNumberAndPriceEach: input.linesHaveNumberAndPriceEach ?? false,
-        lines: input.lines.map((line, index) => ({
+        lines: lines.map((line, index) => ({
           lineNo: index,
           lineText: line.lineText,
           amount: line.amount,

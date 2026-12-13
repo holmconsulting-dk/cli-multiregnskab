@@ -91,3 +91,44 @@ test('createInvoiceOp throws with helpful hint when productXid present but produ
 test('createInvoiceOp throws on API error', async () => {
   await expect(createInvoiceOp.execute(baseInput, errorPostClient({ code: 422 }))).rejects.toThrow()
 })
+
+// ---------------------------------------------------------------------------
+// Decimal format (the backend reads Danish format)
+// ---------------------------------------------------------------------------
+
+function capturePostClient() {
+  const calls: { body: { lines: Record<string, unknown>[] } }[] = []
+  const client = {
+    POST: async (_path: string, opts: { body: { lines: Record<string, unknown>[] } }) => {
+      calls.push(opts)
+      return { data: { xid: 1 }, error: undefined }
+    },
+  } as unknown as ApiClient
+  return { client, calls }
+}
+
+test('createInvoiceOp converts dot decimals to comma decimals', async () => {
+  const { client, calls } = capturePostClient()
+  const line = { ...validLine, amount: '1234.50', numberOfUnits: '2.5', priceEach: 493.8 as unknown as string }
+  await createInvoiceOp.execute({ ...baseInput, lines: [line] }, client)
+  const sent = calls[0].body.lines[0]
+  expect(sent.amount).toBe('1234,50')
+  expect(sent.numberOfUnits).toBe('2,5')
+  expect(sent.priceEach).toBe('493,8')
+  expect(line.amount).toBe('1234.50')
+})
+
+test('createInvoiceOp keeps Danish format unchanged', async () => {
+  const { client, calls } = capturePostClient()
+  const line = { ...validLine, amount: '1.234,50', discountPct: '3,15' }
+  await createInvoiceOp.execute({ ...baseInput, lines: [line] }, client)
+  expect(calls[0].body.lines[0].amount).toBe('1.234,50')
+  expect(calls[0].body.lines[0].discountPct).toBe('3,15')
+})
+
+test('createInvoiceOp rejects ambiguous dot amounts', async () => {
+  const { client } = capturePostClient()
+  await expect(
+    createInvoiceOp.execute({ ...baseInput, lines: [{ ...validLine, amount: '1.234' }] }, client),
+  ).rejects.toThrow('ambiguous')
+})
