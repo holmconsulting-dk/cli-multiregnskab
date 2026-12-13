@@ -73,3 +73,15 @@ test('listUnitsOfMeasureOp returns units for EN', async () => {
 test('listUnitsOfMeasureOp throws on API error', async () => {
   await expect(listUnitsOfMeasureOp.execute({ language: 'DA' }, errorGetClient({ code: 400 }))).rejects.toThrow()
 })
+
+test('listUnitsOfMeasureOp sends the language in lower case', async () => {
+  let path: unknown
+  const client = {
+    GET: async (_p: string, opts: { params: { path: unknown } }) => {
+      path = opts.params.path
+      return { data: unitsResponse, error: undefined }
+    },
+  } as never
+  await listUnitsOfMeasureOp.execute({ language: 'EN' }, client)
+  expect(path).toEqual({ language: 'en' })
+})

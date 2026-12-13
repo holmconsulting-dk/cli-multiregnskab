@@ -22,9 +22,10 @@ export const listProductTypesOp = {
 }
 
 export const listUnitsOfMeasureOp = {
-  execute: async (input: { language: 'DA' | 'EN' }, client: ApiClient) => {
+  execute: async (input: { language: 'DA' | 'EN' | 'da' | 'en' }, client: ApiClient) => {
     const { data, error, response } = await client.GET('/unitsOfMeasure/{language}', {
-      params: { path: { language: input.language } },
+      // The backend accepts only lower case: 'EN' returns Danish names.
+      params: { path: { language: input.language.toLowerCase() } },
     })
     if (error || !data) throw new ApiOperationError(JSON.stringify(error ?? 'Unknown error'), error, response)
     return data
