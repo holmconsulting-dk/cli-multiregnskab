@@ -100,5 +100,11 @@ test('createCustomerOp succeeds with valid einvoice fields', async () => {
 
 test('testCustomerOp info explains null fields', async () => {
   const { testCustomerOp } = await import('./customers.js')
-  expect(testCustomerOp.info).toContain('null means the server has no suggestion')
+  expect(testCustomerOp.info).toContain('no suggestion')
+})
+
+test('testCustomerOp info does not claim examples of suggestions', async () => {
+  const { testCustomerOp } = await import('./customers.js')
+  expect(testCustomerOp.info).not.toContain('looked-up')
+  expect(testCustomerOp.info).toContain('does NOT confirm')
 })

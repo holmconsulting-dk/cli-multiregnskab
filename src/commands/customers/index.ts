@@ -25,7 +25,7 @@ export const customersArea = createArea({
     },
     {
       name: 'test',
-      description: 'Get suggestions for customer data without creating it',
+      description: 'Ask the server for suggestions for customer data (nothing is created)',
       info: `${testCustomerOp.info}
 
 Required:
