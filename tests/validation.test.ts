@@ -267,3 +267,10 @@ test('invoices create: missing title', () => {
   expect(exitCode).toBe(1)
   expect(stderr).toContain('--title')
 })
+
+test('registrations create: ambiguous dot amount is rejected', async () => {
+  const lines = await writeTmp('reg-ambiguous.json', [{ accountNumber: '3020', amount: '1.234' }])
+  const { exitCode, stderr } = mr('registrations', 'create', '--company', '123', '--date', '2026-01-01', '--description', 'x', '--lines', lines)
+  expect(exitCode).toBe(1)
+  expect(stderr).toContain('ambiguous')
+})

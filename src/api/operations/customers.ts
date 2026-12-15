@@ -143,18 +143,20 @@ export type TestCustomerInput = {
 }
 
 export const testCustomerOp = {
-  info: `Submits partial customer data and returns the server's suggestions, e.g. a looked-up
-address for a company identifier (CVR number). Nothing is created.
+  info: `Submits partial customer data and returns the server's suggestions. Nothing is created.
 
 Provide customerName plus whatever you know (e.g. companyIdentifier). Fields you leave out
-are sent empty. The response contains only the fields the server has suggestions for.
+are sent empty. The response contains the fields the server has suggestions for.
 
 Reading the response:
   - A field with a value is a suggestion from the server.
   - A field that is null means the server has no suggestion for it.
-  - All fields null means the server has no suggestions. It does NOT prove that the data is
-    correct, and it does NOT prove that the CVR exists. The response has no field that says if
-    the identifier was found. Check the data with the user before you create the customer.`,
+  - In tests, the call returned null for ALL fields, also for a real CVR number, a wrong zip
+    code and a misspelled name. No test has returned a suggestion. The meaning of null is not
+    known.
+  - An all-null response does NOT confirm that the CVR number or the address exists or is
+    correct. Tell the user that the check gave no suggestions. Do not say that the data is
+    verified.`,
   execute: async (input: TestCustomerInput, client: ApiClient) => {
     const { data, error, response } = await client.POST('/customers/test', {
       body: {

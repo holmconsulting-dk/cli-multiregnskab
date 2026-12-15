@@ -4,6 +4,7 @@ import { getClient } from '../../lib/client.js'
 import { setupCompanyOption, parseCompanyXid } from '../../lib/company.js'
 import { fail, apiError } from '../../lib/error.js'
 import { uploadFileFromPath } from './upload-file.js'
+import { toDanishDecimal } from '../../api/index.js'
 
 interface DebitCreditLineInput {
   accountNumber: string
@@ -59,6 +60,14 @@ function parseAmount(s: string): number | null {
   return isNaN(n) ? null : n
 }
 
+/**
+ * The backend reads numbers in Danish format: "1250.00" is stored as 125000.
+ * Convert each line amount to a comma decimal. Throw on an ambiguous string.
+ */
+export function normalizeLineAmounts(lines: DebitCreditLineInput[]): DebitCreditLineInput[] {
+  return lines.map((line, i) => ({ ...line, amount: toDanishDecimal(line.amount, 'amount', i) }))
+}
+
 function amountsMatch(a: string, b: string): boolean {
   const na = parseAmount(a)
   const nb = parseAmount(b)
@@ -106,6 +115,11 @@ export async function create(options: CreateOptions, cmd: Command) {
     if (parseAmount(String(line.amount)) === null) {
       fail(cmd, `Line ${i}: amount "${line.amount}" is not a valid number`)
     }
+  }
+  try {
+    lines = normalizeLineAmounts(lines!)
+  } catch (e) {
+    fail(cmd, (e as Error).message)
   }
 
   let date = options.date

@@ -3,7 +3,7 @@ export { listCustomersOp, createCustomerOp, testCustomerOp } from './customers.j
 export type { CreateCustomerInput, TestCustomerInput } from './customers.js'
 export { listBankAccountsOp, getBankBalancesOp, getBankPostingsOp } from './bank.js'
 export { listProductsOp, listProductTypesOp, listUnitsOfMeasureOp } from './products.js'
-export { createInvoiceOp, addFileToInvoiceOp } from './invoices.js'
+export { createInvoiceOp, addFileToInvoiceOp, toDanishDecimal } from './invoices.js'
 export type { CreateInvoiceInput, InvoiceLine, AddFileToInvoiceInput } from './invoices.js'
 export { listFiscalYearsOp } from './fiscal-years.js'
 export { listFinanceAccountsOp } from './accounts.js'
