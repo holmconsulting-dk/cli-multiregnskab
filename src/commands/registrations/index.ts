@@ -81,7 +81,6 @@ Line fields:
   amount          Line amount. Use a comma decimal, e.g. "-1250,00". The backend reads "1250.00" as 125000.
                   The CLI converts JSON numbers and strings like "1250.50", and rejects ambiguous strings like "1.234".
                   Negative for credits, positive for debits.
-                  Danish format ("-1.250,00") and international ("-1250.00") both accepted.
   vatCode         VAT code, e.g. "DKI25" (optional, see mr vat-codes list)
 
 Lines must reflect classic double-entry: the sum of all line amounts should balance to zero.

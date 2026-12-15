@@ -274,3 +274,9 @@ test('registrations create: ambiguous dot amount is rejected', async () => {
   expect(exitCode).toBe(1)
   expect(stderr).toContain('ambiguous')
 })
+
+test('registrations create info: does not say that dot amounts are accepted as is', () => {
+  const { stdout } = mr('registrations', 'create', 'info')
+  expect(stdout).not.toContain('both accepted')
+  expect(stdout).toContain('comma decimal')
+})
