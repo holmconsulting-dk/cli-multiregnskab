@@ -24,6 +24,10 @@ info:
     
     Recent changes...
     
+    1.0.26 : Added BankConnectionStatus to help you determine the status of a bank connection
+    
+    1.0.25 : Added primo values to "all year" response
+    
     1.0.24 : Added list of VAT codes
 
     1.0.23 : Added list of fiscal year and first phase of "all year" (all bookkeeping in fiscal year)
@@ -1678,7 +1682,7 @@ components:
           description: true if the year is 'closed' for bookkeeping
           type: boolean
 
-    # TODO ... finance accounts primo values, errors, customer/supplier primo balances
+    # TODO ... errors, customer/supplier primo balances
     AllYear:
       type: object
       properties:
@@ -1689,6 +1693,31 @@ components:
             wrapped: true
           items:
             $ref: '#/components/schemas/BookedRegistration'
+        financeAccountPrimoValues:
+          type: array
+          xml:
+            name: financeAccountPrimoValues
+            wrapped: true
+          items:
+            $ref: '#/components/schemas/FinanceAccountPrimoValue'
+
+    FinanceAccountPrimoValue:
+      type: object
+      required:
+        - accountNumber
+        - accountName
+        - amount
+      properties:
+        accountNumber:
+          type: string
+          example: 3020
+        accountName:
+          type: string
+          example: Husleje
+        amount:
+          type: string
+          description: Positive is debet and negative is credit
+          example: "9.999,99"
 
     # TODO who and when, mapped to bank transactions, type
     BookedRegistration:
@@ -2239,12 +2268,28 @@ components:
       description: A list of bank postings
       required:
         - bpList
+        - connectionStatus
       properties:
         bpList:
           type: array
           description: List of bank postings
           items:
             $ref: '#/components/schemas/BankPosting'
+        connectionStatus:
+          $ref: '#/components/schemas/BankConnectionStatus'
+
+    BankConnectionStatus:
+      type: object
+      description: Information to help you determine the status of a bank connection
+      properties:
+        lastErrorDateTime:
+          type: string
+          description: If not null, this is the timestamp for the last detected error communicating with the bank (CET timezone)
+          example: 2022-03-31T15:26:53.970
+        lastErrorCode:
+          type: string
+          description: If not null, this is the error code for the last detected error communicating with the bank. Expect values such as CLOSED, EXPIRED, REVOKED, BANK_COMMUNICATION_ERROR but more may be added
+          example: EXPIRED
 
     BankPosting:
       type: object

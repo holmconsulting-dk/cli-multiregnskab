@@ -32,6 +32,8 @@ Bank posting convenience:
 Each registration shows its bilagsnummer, description, attached file count, and its debit/credit lines
 (book date, account, amount, VAT code). Positive amounts are debit, negative are credit.
 Attached file IDs are shown as [files: ...]. Read a file with mr archive get --file <xid>.
+If the server sends them, the opening balance (primo) of each account is listed first, under
+"Opening balances". Positive is debit, negative is credit.
 
 Required:
   --company <xid>       Company ID

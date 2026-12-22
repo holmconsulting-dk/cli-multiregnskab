@@ -17,6 +17,11 @@ export function setup(cmd: Command) {
     .option('--json', 'print the raw JSON response instead of a formatted listing')
 }
 
+export function formatOpeningBalances(values: { accountNumber: string; accountName: string; amount: string }[]): string[] {
+  if (values.length === 0) return []
+  return ['Opening balances', ...values.map((v) => `    ${v.accountNumber} ${v.accountName}  ${v.amount}`)]
+}
+
 export async function list(options: ListOptions, cmd: Command) {
   const companyXid = parseCompanyXid(options, cmd)
   if (!options.fiscalYear) fail(cmd, '--fiscal-year <xid> is required. Run mr fiscal-years list to find it.')
@@ -32,6 +37,8 @@ export async function list(options: ListOptions, cmd: Command) {
     console.log(JSON.stringify(data, null, 2))
     return
   }
+
+  for (const line of formatOpeningBalances(data.financeAccountPrimoValues ?? [])) console.log(line)
 
   const registrations = data.bookedRegistrations ?? []
   if (registrations.length === 0) {
