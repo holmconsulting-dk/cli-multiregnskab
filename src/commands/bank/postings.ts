@@ -11,6 +11,13 @@ interface PostingsOptions {
   to?: string
 }
 
+/** A warning for the last detected bank connection error, or undefined when the server reports none. */
+export function connectionWarning(status?: { lastErrorCode?: string | null; lastErrorDateTime?: string | null }): string | undefined {
+  if (!status?.lastErrorCode) return undefined
+  const when = status.lastErrorDateTime ? ` at ${status.lastErrorDateTime} (CET)` : ''
+  return `Warning: last bank connection error: ${status.lastErrorCode}${when}. The postings can be incomplete.`
+}
+
 export function setup(cmd: Command) {
   setupCompanyOption(cmd)
   cmd
@@ -30,6 +37,9 @@ export async function postings(options: PostingsOptions, cmd: Command) {
   const data = await getBankPostingsOp
     .execute({ companyXid, bankAccountXid, fromDate: options.from, toDate: options.to }, client)
     .catch((e) => apiError(cmd, 'Failed to retrieve bank postings.', e))
+
+  const warning = connectionWarning(data.connectionStatus)
+  if (warning) console.log(warning)
 
   const items = data.bpList
   if (items.length === 0) {

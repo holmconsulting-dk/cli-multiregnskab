@@ -56,6 +56,7 @@ const postingsResponse = {
   bpList: [
     { bankDate: '2026-01-15', bankText: 'Invoice 123', bankAmount: '-5000.00', extraBankText: '' },
   ],
+  connectionStatus: {},
 }
 
 test('getBankPostingsOp returns postings on success', async () => {

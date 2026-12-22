@@ -1,0 +1,35 @@
+# Opens an issue when the live API spec differs from public-client-api-v1.yaml.
+# Compares content: upstream can add changes without a new `version` field.
+name: Check API spec
+
+on:
+  schedule:
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Compare the live spec with the committed spec
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TITLE: 'API spec: the live spec differs from public-client-api-v1.yaml'
+        run: |
+          curl -fsSL https://www.multiregnskab.dk/open/clientapi/v1/yaml -o "$RUNNER_TEMP/live.yaml"
+          if cmp -s "$RUNNER_TEMP/live.yaml" public-client-api-v1.yaml; then
+            echo "No change."
+            exit 0
+          fi
+          if [ "$(gh issue list --state open --json title --jq "[.[] | select(.title == \"$TITLE\")] | length")" != "0" ]; then
+            echo "An issue is already open."
+            exit 0
+          fi
+          gh issue create --title "$TITLE" --body "Replace \`public-client-api-v1.yaml\` with the live spec, run \`bun run generate-api\` and update the affected commands. See the changelog in the spec. Do not rely on the \`version\` field.
+
+          Found by run ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}."

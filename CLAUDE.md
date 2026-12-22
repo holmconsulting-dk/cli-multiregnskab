@@ -40,6 +40,7 @@ Put usage guidance, required fields, examples, and gotchas in the `info` text, n
 ## API changes
 
 When the spec updates: replace `public-client-api-v1.yaml`, run `bun run generate-api`, update affected commands.
+The spec `version` field is not always changed when the spec changes; compare the content. `.github/workflows/check-api-spec.yml` does this weekly and opens an issue.
 The spec `required` fields are not always accurate — the API may enforce additional fields at runtime.
 
 ## Releasing

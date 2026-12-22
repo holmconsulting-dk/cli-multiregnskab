@@ -962,6 +962,18 @@ export interface components {
         };
         AllYear: {
             bookedRegistrations?: components["schemas"]["BookedRegistration"][];
+            financeAccountPrimoValues?: components["schemas"]["FinanceAccountPrimoValue"][];
+        };
+        FinanceAccountPrimoValue: {
+            /** @example 3020 */
+            accountNumber: string;
+            /** @example Husleje */
+            accountName: string;
+            /**
+             * @description Positive is debet and negative is credit
+             * @example 9.999,99
+             */
+            amount: string;
         };
         BookedRegistration: {
             /** @description An ID, that in danish would be 'bilagsnummer' */
@@ -1348,6 +1360,20 @@ export interface components {
         BankPostings: {
             /** @description List of bank postings */
             bpList: components["schemas"]["BankPosting"][];
+            connectionStatus: components["schemas"]["BankConnectionStatus"];
+        };
+        /** @description Information to help you determine the status of a bank connection */
+        BankConnectionStatus: {
+            /**
+             * @description If not null, this is the timestamp for the last detected error communicating with the bank (CET timezone)
+             * @example 2022-03-31T15:26:53.970
+             */
+            lastErrorDateTime?: string;
+            /**
+             * @description If not null, this is the error code for the last detected error communicating with the bank. Expect values such as CLOSED, EXPIRED, REVOKED, BANK_COMMUNICATION_ERROR but more may be added
+             * @example EXPIRED
+             */
+            lastErrorCode?: string;
         };
         BankPosting: {
             /**
