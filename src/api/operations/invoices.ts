@@ -177,3 +177,14 @@ Required:
     return { ok: true as const }
   },
 }
+
+export const listInvoicesOp = {
+  // The endpoint is BETA. Without fiscalYearXid the server uses the current (or last) fiscal year.
+  execute: async (input: { companyXid: number; fiscalYearXid?: number }, client: ApiClient) => {
+    const { data, error, response } = await client.GET('/invoices/{companyXid}', {
+      params: { path: { companyXid: input.companyXid }, query: { fiscalYearXid: input.fiscalYearXid } },
+    })
+    if (error || !data) throw new ApiOperationError(JSON.stringify(error ?? 'Unknown error'), error, response)
+    return data
+  },
+}
