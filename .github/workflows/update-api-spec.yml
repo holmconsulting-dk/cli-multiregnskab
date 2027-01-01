@@ -1,0 +1,63 @@
+name: Update API spec
+
+on:
+  schedule:
+    # Mondays at 06:00 UTC
+    - cron: '0 6 * * 1'
+  workflow_dispatch: {}
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
+
+      - name: Install dependencies
+        run: bun install --frozen-lockfile
+
+      - name: Check for a spec change
+        id: check
+        run: bash scripts/update-api-spec.sh
+
+      - name: Regenerate API client
+        if: steps.check.outputs.changed == 'true'
+        run: bun run generate-api
+
+      - name: Typecheck
+        if: steps.check.outputs.changed == 'true'
+        run: bun run typecheck
+
+      - name: Build
+        if: steps.check.outputs.changed == 'true'
+        run: bun run build
+
+      - name: Test
+        if: steps.check.outputs.changed == 'true'
+        run: bun run test
+
+      - name: Open PR
+        if: steps.check.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          commit-message: "chore: update multiregnskab API spec to v${{ steps.check.outputs.version }}${{ steps.check.outputs.note }}"
+          title: "chore: update multiregnskab API spec to v${{ steps.check.outputs.version }}${{ steps.check.outputs.note }}"
+          body: |
+            Automated update of the multiregnskab OpenAPI spec to version `${{ steps.check.outputs.version }}`${{ steps.check.outputs.note }}.
+
+            The `update-api-spec` workflow fetched the spec from
+            `https://www.multiregnskab.dk/open/clientapi/v1/yaml` and regenerated
+            `src/api/types.ts`. Typecheck, build and tests passed.
+
+            Review the diff in `public-client-api-v1.yaml` for new or changed
+            endpoints that the CLI must support.
+          branch: automated/update-api-spec
+          add-paths: |
+            public-client-api-v1.yaml
+            src/api/types.ts
