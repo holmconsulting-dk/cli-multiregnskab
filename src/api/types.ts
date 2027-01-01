@@ -346,6 +346,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/invoices/{companyXid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * BETA ACCESS. List of invoices
+         * @description This provides a list of offers/credit-notes/invoices - including those that may only exist as drafts
+         */
+        get: operations["invoices"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/invoices": {
         parameters: {
             query?: never;
@@ -397,7 +417,7 @@ export interface paths {
         };
         /**
          * List of sales
-         * @description BETA access. This provides a list of sales. At this point, this really means 'created MobilePay QR-codes'
+         * @description DEPRECATED. WILL BE REMOVED. This provides a list of sales. At this point, this really means 'created MobilePay QR-codes'
          */
         get: operations["listSales"];
         put?: never;
@@ -418,7 +438,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * BETA access. Register a sales registration (that may not be completed) and possibly generate QR code
+         * DEPRECATED. WILL BE REMOVED. Register a sales registration (that may not be completed) and possibly generate QR code
          * @description This is intended for registering a sale in a point-of-sales situation. The sale may not actually be completed.
          *     The information can feed an invoice but is otherwise used to generate a Mobiles QR code and track the likely
          *     MobilePay payment.
@@ -1089,6 +1109,9 @@ export interface components {
             /** @description Required if electronicInvoice is true */
             electronicInvoiceAddress?: string;
         };
+        InvoiceList: {
+            invoices?: components["schemas"]["Invoice"][];
+        };
         Invoice: {
             /**
              * Format: int64
@@ -1103,7 +1126,7 @@ export interface components {
             invoiceXid: number;
             /**
              * Format: int64
-             * @description Identication of the invoice recipient
+             * @description Identification of the invoice recipient
              * @example 123456789
              */
             customerXid: number;
@@ -1170,13 +1193,14 @@ export interface components {
             discountPct?: string;
             /**
              * @description Amount for the line (before possible VAT)
-             * @example 3.35,00
+             * @example 3.335,00
              */
             amount: string;
             /**
              * Format: int64
              * @description Identification of the product type for the invoice line. It is required for determining finance booking
-             *     and application of VAT. Is required, but will be overridden by server if productXid is provided.
+             *     and application of VAT. Is required when creating an invoice, but will be overridden by server if productXid
+             *     is provided.
              * @example 123456789
              */
             productTypeXid: number;
@@ -2161,6 +2185,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CustomerTest"];
+                };
+            };
+            /** @description Not authorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    invoices: {
+        parameters: {
+            query?: {
+                /** @description Identification of fiscalYear with todays fiscal year (or the last existing) as default. Values are available from the fiscalYears endpoint */
+                fiscalYearXid?: number;
+            };
+            header?: never;
+            path: {
+                /** @description Identification of company */
+                companyXid: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description List of invoices */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InvoiceList"];
                 };
             };
             /** @description Not authorized */
